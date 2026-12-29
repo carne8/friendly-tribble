@@ -164,10 +164,6 @@ main {
     align-items: center;
 }
 
-li {
-    list-style-type: none;
-}
-
 .handContainer {
     width: 100%;
     min-width: 0;
@@ -199,4 +195,32 @@ li {
 .hand::after {
     content: "";
     flex: 0 0 20px;
+}
+
+.answer {
+    color: var(--text-white);
+    font-weight: 700;
+    font-size: large;
+}
+
+.answerButton {
+    background-color: #ff000000;
+    box-shadow: none;
+    width: min-content;
+    border-radius: 0px;
+    padding: 8px 18px;
+    font-size: large;
+    font-weight: 700;
+}
+
+.answerButtonSelected {
+    background-color: #00000000;
+    width: min-content;
+    border-radius: 999px;
+    border-style: solid;
+    border-color: var(--accent);
+    border-width: 2px;
+    padding: 8px 18px;
+    font-size: large;
+    font-weight: 700;
 }

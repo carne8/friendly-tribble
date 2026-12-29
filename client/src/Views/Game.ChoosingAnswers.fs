@@ -5,29 +5,42 @@ open Hubs
 open Sutil
 open Sutil.CoreElements
 
-let fullAnswer (cardToFill: CardToFill) (selectedCards: AnswerCard option array) =
+let htmlFullAnswer selectedSlot (cardToFill: CardToFill) (selectedCards: AnswerCard option array) =
+    let selectSlot idx _ =
+        idx |> Store.set selectedSlot
+
     cardToFill.Parts
-    |> Array.fold
-        (fun (answerIdx, html) part ->
-            match part with
-            | Some text ->
-                answerIdx, Html.text text::html
+    |> Array.fold (fun (answerIdx, html) part ->
+        match part with
+        | Some text -> answerIdx, Html.text text :: html
+        | None ->
+            let currentCard =
+                selectedCards
+                |> Array.tryItem answerIdx
+                |> Option.bind id
 
-            | None ->
-                let newElement =
-                    selectedCards
-                    |> Array.tryItem answerIdx
-                    |> Option.bind id
-                    |> function
-                        | Some card -> Html.u card.Text
-                        | None -> Html.text "_____"
+            let buttonText =
+                match currentCard with
+                | None -> "_____"
+                | Some card -> card.Text
 
-                answerIdx+1, newElement::html
-        )
-        (0, [])
+            answerIdx + 1,
+            Bind.el(selectedSlot, fun selected ->
+                Html.button [
+                    Attr.className (
+                        if selected = answerIdx then
+                            "answerButtonSelected"
+                        else
+                            "answerButton"
+                    )
+                    text buttonText
+                    onClick (selectSlot answerIdx) [ PreventDefault ]
+                ]
+            ) :: html
+    ) (0, [])
     |> snd
     |> List.rev
-    |> Html.p
+    |> Html.divc "answer"
 
 
 let questionMasterView plateau (room: Room) =
@@ -73,21 +86,27 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
 
     // Card selection management
     let selectedCards = Store.make (Array.create holeCount None)
-    let mutable i = 0
+    let selectedSlot = Store.make 0
+
     let selectCard card _ =
         if Store.get answered then () else
-        let idx =
+        if holeCount <= 0 then () else
+
+        let idx = selectedSlot.Value
+
+        selectedCards |> Store.modify (fun cards ->
+            let updated = Array.copy cards // Copy array otherwise it does not update
+            updated[idx] <- Some card
+            updated
+        )
+
+        // Searches next available slot
+        let nextEmpty =
             selectedCards.Value
             |> Array.tryFindIndex Option.isNone
-            |> Option.defaultWith (fun () ->
-                let idx = i
-                i <- (i+1) % holeCount
-                idx
-            )
+            |> Option.defaultValue ((idx + 1) % holeCount)
 
-        selectedCards.Value[idx] <- Some card
-
-        Store.modify Array.copy selectedCards // Copy array otherwise it does not update
+        nextEmpty |> Store.set selectedSlot
 
     // Validate answer
     let validateAnswer _ =
@@ -115,25 +134,22 @@ let notQuestionMasterView playerId plateau (gameServer: GameServer) =
         )
 
     fragment [
-        disposeOnUnmount [ selectedCards; answered ]
+        disposeOnUnmount [ selectedCards; selectedSlot; answered ]
         Html.h1 "Fill the blanks!"
 
-        Bind.el (selectedCards, fullAnswer plateau.CardToFill)
-        |> List.singleton
-        |> Html.divc "card-to-fill"
+        Bind.el (selectedCards, htmlFullAnswer selectedSlot plateau.CardToFill)
 
         Html.div [
             Attr.className "handContainer"
             Html.div [
                 Attr.className "hand"
-                yield! (plateau.Cards[playerId]
-                |> List.map (fun card ->
+                yield! plateau.Cards[playerId] |> List.map (fun card ->
                     Html.button [
                         Attr.className "card"
                         text card.Text
-                        onClick (selectCard card) [ PreventDefault ]
+                        onClick (selectCard card) []
                     ]
-                    |> Html.listItem))
+                )
             ]
         ]
         Html.section [
