@@ -168,6 +168,35 @@ li {
     list-style-type: none;
 }
 
+.handContainer {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.hand {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
+    padding: 10px 20px;
+}
+
 .card {
+    flex: 0 0 auto;
+    margin-right: -20px;
+    border-radius: 20px;
     background-color: var(--brand-light);
+    box-shadow: var(--text-black) -10px 0 20px -20px;
+    width: 330px;
+    height: 500px;
+}
+
+/* Spacer to the right of the scroll */
+.hand::after {
+    content: "";
+    flex: 0 0 20px;
 }
