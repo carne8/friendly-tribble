@@ -349,12 +349,12 @@ type GameHub(roomStore: RoomStore, playerStore: PlayerStore) =
                             |> Map.tryFind player
                             |> Option.defaultValue Array.empty
 
-                        let newCards =
-                            [ for _ = 1 to playedCards.Length do
-                                match plateau.AnswerCardsStack.TryPop() with
-                                | false, _ -> ()
-                                | true, card ->
-                                    card ]
+                        let newCards = []
+                            //[ for _ = 1 to playedCards.Length do
+                            //    match plateau.AnswerCardsStack.TryPop() with
+                            //    | false, _ -> ()
+                            //    | true, card ->
+                            //        card ]
 
                         cards
                         |> List.filter (fun card -> // Remove used cards
